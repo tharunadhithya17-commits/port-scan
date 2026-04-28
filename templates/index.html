@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>☠ Port Scanner</title>
+
+    <style>
+        body {
+            background: black;
+            color: #00ff00;
+            font-family: Courier;
+            text-align: center;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            animation: glow 1s infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 5px #00ff00; }
+            to { text-shadow: 0 0 20px #00ff00; }
+        }
+
+        input, button {
+            background: black;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 10px;
+            margin: 5px;
+        }
+
+        button:hover {
+            box-shadow: 0 0 10px #00ff00;
+            transform: scale(1.1);
+            cursor: pointer;
+        }
+
+        .output {
+            margin-top: 20px;
+            white-space: pre;
+            text-align: left;
+            width: 60%;
+            margin-left: auto;
+            margin-right: auto;
+            border: 1px solid #00ff00;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+
+<h1>☠ PORT SCANNER ☠</h1>
+
+<input type="text" id="target" placeholder="Target (e.g. google.com)"><br>
+<input type="text" id="range" placeholder="Port Range (1-1000)"><br>
+
+<button onclick="startScan()">SCAN</button>
+
+<div class="output" id="output"></div>
+
+<script>
+async function startScan() {
+    const target = document.getElementById("target").value;
+    const range = document.getElementById("range").value;
+    const output = document.getElementById("output");
+
+    output.innerHTML = "[+] Scanning...\n";
+
+    const res = await fetch("/scan", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({target, range})
+    });
+
+    const data = await res.json();
+
+    let i = 0;
+    function typeLine() {
+        if (i < data.length) {
+            output.innerHTML += data[i] + "\n";
+            output.scrollTop = output.scrollHeight;
+            i++;
+            setTimeout(typeLine, 100);
+        }
+    }
+    typeLine();
+}
+
+/* Matrix Effect */
+var canvas = document.getElementById("matrix");
+var ctx = canvas.getContext("2d");
+
+canvas.height = window.innerHeight;
+canvas.width = window.innerWidth;
+
+var letters = "01".split("");
+var fontSize = 14;
+var columns = canvas.width/fontSize;
+var drops = [];
+
+for(var x = 0; x < columns; x++)
+    drops[x] = 1;
+
+function draw(){
+    ctx.fillStyle = "rgba(0,0,0,0.05)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle = "#0F0";
+    ctx.font = fontSize + "px Courier";
+
+    for(var i = 0; i < drops.length; i++){
+        var text = letters[Math.floor(Math.random()*letters.length)];
+        ctx.fillText(text, i*fontSize, drops[i]*fontSize);
+
+        if(drops[i]*fontSize > canvas.height && Math.random() > 0.975)
+            drops[i] = 0;
+
+        drops[i]++;
+    }
+}
+
+setInterval(draw, 33);
+</script>
+
+</body>
+</html>
