@@ -1,58 +1,76 @@
-from flask import Flask, render_template, request, jsonify
-import socket
+import os
 import threading
-import re
+import uuid
+import time
+from flask import Flask, request, jsonify
+from port_scanner import run_scan
+from argparse import Namespace
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='static')
 
-@app.route("/")
+# Store scans in memory
+scans = {}
+
+@app.route('/')
 def index():
-    return render_template("index.html")
+    return app.send_static_file('index.html')
 
-@app.route("/scan", methods=["POST"])
-def scan():
+@app.route('/api/scan', methods=['POST'])
+def start_scan():
     data = request.json
-    target = data["target"]
-    range_input = data["range"]
+    target = data.get('target')
+    if not target:
+        return jsonify({'error': 'Target is required'}), 400
 
-    numbers = re.findall(r'\d+', range_input)
-    start_port = int(numbers[0])
-    end_port = int(numbers[1])
+    scan_id = str(uuid.uuid4())
+    
+    # Setup mock args object to match what argparse provides
+    args = Namespace(
+        target=target,
+        ports=data.get('ports'),
+        all_ports=data.get('all_ports', False),
+        top=int(data.get('top', 0)) if data.get('top') else None,
+        threads=int(data.get('threads', 150)),
+        timeout=float(data.get('timeout', 1.0)),
+        no_banner=data.get('no_banner', False),
+        udp=data.get('udp', False),
+        json=None,
+        html=None
+    )
 
-    results = []
-    lock = threading.Lock()
+    scans[scan_id] = {
+        'status': 'running',
+        'progress': 0,
+        'total': 0,
+        'results': None,
+        'error': None
+    }
 
-    def scan_port(port):
+    def progress_cb(done, total):
+        scans[scan_id]['progress'] = done
+        scans[scan_id]['total'] = total
+
+    def scan_thread():
         try:
-            s = socket.socket()
-            s.settimeout(1)
+            results = run_scan(args, progress_callback=progress_cb)
+            scans[scan_id]['status'] = 'completed'
+            scans[scan_id]['results'] = results
+        except BaseException as e:
+            scans[scan_id]['status'] = 'failed'
+            scans[scan_id]['error'] = 'Scan error: ' + str(e)
 
-            if s.connect_ex((target, port)) == 0:
-                try:
-                    service = socket.getservbyport(port, 'tcp')
-                except:
-                    service = "Unknown"
+    thread = threading.Thread(target=scan_thread)
+    thread.daemon = True
+    thread.start()
 
-                result = f"[OPEN] {port} | {service}"
+    return jsonify({'scan_id': scan_id})
 
-                with lock:
-                    results.append(result)
+@app.route('/api/status/<scan_id>', methods=['GET'])
+def scan_status(scan_id):
+    if scan_id not in scans:
+        return jsonify({'error': 'Scan not found'}), 404
+    
+    return jsonify(scans[scan_id])
 
-            s.close()
-        except:
-            pass
-
-    threads = []
-    for port in range(start_port, end_port + 1):
-        t = threading.Thread(target=scan_port, args=(port,))
-        threads.append(t)
-        t.start()
-
-    for t in threads:
-        t.join()
-
-    return jsonify(results)
-
-
-if __name__ == "__main__":
-    app.run(debug=True)
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)

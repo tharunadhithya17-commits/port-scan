@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetProbe | Advanced Port Scanner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="background-effects">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+    </div>
+
+    <main class="container">
+        <header class="header">
+            <h1 class="logo">Net<span>Probe</span></h1>
+            <p class="subtitle">Advanced Network Security Scanner</p>
+        </header>
+
+        <section class="glass-panel config-panel">
+            <form id="scan-form">
+                <div class="form-group">
+                    <label for="target">Target (IP or Hostname)</label>
+                    <input type="text" id="target" placeholder="e.g. 127.0.0.1 or scanme.nmap.org" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="scan-type">Scan Type</label>
+                        <select id="scan-type">
+                            <option value="top">Top Ports</option>
+                            <option value="custom">Custom Range</option>
+                            <option value="all">All Ports (65535)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="custom-ports-group" style="display: none;">
+                        <label for="ports">Ports</label>
+                        <input type="text" id="ports" placeholder="e.g. 22,80,443 or 1-1000">
+                    </div>
+
+                    <div class="form-group" id="top-ports-group">
+                        <label for="top">Top N Ports</label>
+                        <input type="number" id="top" value="100" min="1" max="1000">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="threads">Threads</label>
+                        <input type="number" id="threads" value="150" min="1" max="1000">
+                    </div>
+                    <div class="form-group">
+                        <label for="timeout">Timeout (s)</label>
+                        <input type="number" id="timeout" value="1.0" step="0.1" min="0.1" max="10.0">
+                    </div>
+                </div>
+
+                <div class="options-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="udp">
+                        <span>Include common UDP ports</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="no-banner">
+                        <span>Skip banner grabbing (faster)</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-primary" id="scan-btn">
+                    <span class="btn-text">Start Scan</span>
+                    <span class="loader hidden"></span>
+                </button>
+            </form>
+        </section>
+
+        <section class="progress-section hidden" id="progress-container">
+            <div class="progress-info">
+                <span class="status-text">Scanning in progress...</span>
+                <span class="pct-text" id="progress-pct">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-bar"></div>
+            </div>
+            <div class="progress-stats" id="progress-stats">0 / 0 ports scanned</div>
+        </section>
+
+        <section class="results-section hidden" id="results-container">
+            <div class="glass-panel">
+                <div class="results-header">
+                    <h2>Scan Results</h2>
+                    <div class="meta-info" id="meta-info"></div>
+                </div>
+                
+                <div class="table-container">
+                    <table id="results-table">
+                        <thead>
+                            <tr>
+                                <th>Port/Proto</th>
+                                <th>State</th>
+                                <th>Service</th>
+                                <th>Version/Banner</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-body">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
